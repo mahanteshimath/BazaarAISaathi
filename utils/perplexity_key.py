@@ -1,12 +1,18 @@
+import os
+
 import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv()
 
 _SESSION_API_KEY = "perplexity_api_key"
 _SESSION_INPUT_KEY = "perplexity_api_key_input"
+_ENV_API_KEY = "PERPLEXITY_API_KEY"
 
 
 def get_perplexity_api_key(show_warning: bool = False) -> str:
-    """Return the Perplexity API key from session state only."""
-    api_key = st.session_state.get(_SESSION_API_KEY, "").strip()
+    """Return the key entered in the sidebar, else PERPLEXITY_API_KEY from the environment/.env."""
+    api_key = (st.session_state.get(_SESSION_API_KEY) or os.getenv(_ENV_API_KEY, "")).strip()
 
     if show_warning and not api_key:
         st.warning("Perplexity features are disabled until you enter your API key in the sidebar.")
@@ -39,5 +45,7 @@ def render_perplexity_api_key_input() -> None:
 
     if st.session_state.get(_SESSION_API_KEY):
         st.sidebar.caption("Perplexity API key is set for this session.")
+    elif os.getenv(_ENV_API_KEY):
+        st.sidebar.caption("Using PERPLEXITY_API_KEY from the environment/.env.")
     else:
         st.sidebar.caption("No key set. Perplexity-powered features are disabled.")

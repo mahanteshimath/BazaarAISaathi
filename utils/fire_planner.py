@@ -1,5 +1,4 @@
-import requests
-import json
+from utils.perplexity_client import ask
 
 def generate_fire_plan(
     age, salary, years, essentials, non_essentials, savings_pct,
@@ -9,7 +8,6 @@ def generate_fire_plan(
     """
     Generate a FIRE plan using the provided user inputs and an external API.
     """
-    api_endpoint = "https://api.perplexity.ai/chat/completions"
     prompt = (
         f"Create a detailed plan for achieving financial independence within a {years}-year timeframe "
         f"for a {age}-year-old earning {salary} rupees per month. "
@@ -24,30 +22,8 @@ def generate_fire_plan(
         prompt += f" The user is {marital_status.lower()}."
     if kids is not None and int(kids) > 0:
         prompt += f" The user has {kids} kid(s). Please consider family needs in the plan."
-    payload = {
-        "model": "sonar-pro",
-        "messages": [
-            {"role": "system", "content": "You are a 30+ years financial planning expert, Helping  client to achive Financial Independence Retire Early with detailed plan."},
-            {"role": "user", "content": prompt}
-        ],
-        "web_search_options": {
-      "user_location": {"country": "IN"}
-    }
-    }
-    try:
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-        response = requests.post(api_endpoint, json=payload, headers=headers, timeout=30)
-        result = response.json()
-        if 'choices' in result and len(result['choices']) > 0:
-            message = result['choices'][0]['message']
-            content = message.get('content', '')
-            citations = result.get('citations', [])
-            return {"content": content, "citations": citations}
-        return result
-    except requests.RequestException as e:
-        return {"error": f"API request failed: {str(e)}"}
-    except json.JSONDecodeError as e:
-        return {"error": f"Failed to parse response: {str(e)}"}
+    return ask(
+        prompt,
+        api_key,
+        system="You are a 30+ years financial planning expert, Helping  client to achive Financial Independence Retire Early with detailed plan.",
+    )

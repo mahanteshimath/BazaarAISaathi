@@ -56,9 +56,9 @@ if st.button("Get Latest Market Insights"):
         elif "content" in gainers_and_losers:
             st.write(gainers_and_losers["content"])
 
-            if insights["citations"]:
+            if gainers_and_losers["citations"]:
                 st.subheader("Sources")
-                for i, citation in enumerate(insights["citations"]):
+                for i, citation in enumerate(gainers_and_losers["citations"]):
                     if isinstance(citation, dict):
                         title = citation.get('title', 'Source')
                         url = citation.get('url', '#')
@@ -67,7 +67,7 @@ if st.button("Get Latest Market Insights"):
                         url = citation if isinstance(citation, str) else '#'
                     st.markdown(f"{i+1}. [{title}]({url})")
         else:
-            st.json(insights)
+            st.json(gainers_and_losers)
 
 st.markdown(
     '''

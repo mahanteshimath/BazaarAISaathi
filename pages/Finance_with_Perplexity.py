@@ -49,7 +49,7 @@ if st.button("Get Answer"):
             st.stop()
         answer = ask_finance_question(question, api_key)
 
-        if "error" in answer:
+        if isinstance(answer, dict) and "error" in answer:
             st.error(f"Error: {answer['error']}")
         else:
             st.session_state["answer"] = answer

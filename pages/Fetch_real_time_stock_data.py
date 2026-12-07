@@ -380,7 +380,7 @@ if st.button("Run RealTime stock price analysis"):
     try:
         from utils.RealTime_stock_price_analysis import analyze_real_time_stock_data
         
-        if 'historical_data_for_analysis' not in st.session_state:
+        if not st.session_state.get('historical_data_for_analysis'):
             st.error("Please fetch historical data first before running the analysis.")
             st.stop()
             
