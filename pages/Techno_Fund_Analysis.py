@@ -1,5 +1,6 @@
 import streamlit as st
 import pandas as pd
+from concurrent.futures import ThreadPoolExecutor
 from utils.perplexity_client import ask
 from utils.perplexity_key import get_perplexity_api_key
 
@@ -8,8 +9,14 @@ NO_DISCLAIMER = (
     " Do not add any disclaimer that I am not a SEBI-registered investment advisor or AI-generated content"
     " Because explicitly I have informed users."
 )
+# The Agent API's default instructions favour short answers; this keeps the report-length depth the old chain had.
+ANALYST_SYSTEM = (
+    "You are a senior Indian equity research analyst. Write a thorough, report-style answer of roughly 1,500-2,000 words "
+    "with clear headings, tables of figures and detailed reasoning for every point the user lists, using the latest data. "
+    "Do not summarise or skip items. If the user asks for a specific format or length, follow that exactly."
+)
 COMPANY_ANALYSIS = (
-    "Provide a comprehensive analysis of the given {name}. This should include a thorough evaluation of the company financial health, its competitive position in the industry, and any macroeconomic factors that could impact its performance. The analysis should also include an assessment of the stock's valuation, taking into account its projected earnings growth and other key financial metrics. Based on your analysis, provide a recommendation on whether to buy, hold, or sell the stock. Your analysis should be backed with supporting data         and reasoning. "
+    "Provide a comprehensive analysis of the given {name}. This should include a thorough evaluation of the company financial health, its competitive position in the industry, and any macroeconomic factors that could impact its performance. The analysis should also include an assessment of the stock's valuation, taking into account its projected earnings growth and other key financial metrics. Based on your analysis, provide a recommendation on whether to buy, hold, or sell the stock. Your analysis should be backed with supporting data and reasoning. "
 )
 
 # Load NSE_EQUITYS.csv file
@@ -37,7 +44,10 @@ st.write(f"**Selected Company:** {listed_name}")
 
 def step(prompt):
     # "low" effort replaces the retired sonar-reasoning-pro used by the old LangChain chain
-    result = ask(PERSONA + prompt + NO_DISCLAIMER, api_key, effort="low")
+    return ask(PERSONA + prompt + NO_DISCLAIMER, api_key, system=ANALYST_SYSTEM, effort="low")
+
+
+def content_or_stop(result):
     if "error" in result:
         st.error(f"Error: {result['error']}")
         st.stop()
@@ -45,40 +55,42 @@ def step(prompt):
 
 
 if st.button("Do Through Fundamental Analysis"):
-    # ponytail: sequential calls; the first three are independent and could run in parallel
-    with st.spinner("Step 1/5: market data..."):
-        market_data = step(
-            COMPANY_ANALYSIS.format(name=listed_name)
-            + f"📈 For {listed_name}, provide detailed and up-to-date financial data. Include current stock price, "
-            "volume, key financial ratios (e.g., P/E, P/B, dividend yield), recent price trends, and relevant market indicators."
-        )
-    with st.spinner("Step 2/5: sentiment..."):
-        sentiment = step(
-            COMPANY_ANALYSIS.format(name=listed_name)
-            + f"Also For {listed_name}, analyze recent news articles, social media posts, and expert commentary. "
-            "Summarize the prevailing sentiment, highlight any key events, and note emerging trends that may impact the stock."
-        )
-    with st.spinner("Step 3/5: macro-economic analysis..."):
-        macro = step(
-            f"🌐 For {listed_name}, analyze the current macro-economic environment. "
-            "Include key indicators such as GDP growth, inflation rates, interest rates, unemployment trends, "
-            "and central bank policies. Summarize how these factors could impact the overall market and the asset."
-        )
+    market_prompt = (
+        COMPANY_ANALYSIS.format(name=listed_name)
+        + f"📈 For {listed_name}, provide detailed and up-to-date financial data. Include current stock price, "
+        "volume, key financial ratios (e.g., P/E, P/B, dividend yield), recent price trends, and relevant market indicators."
+    )
+    sentiment_prompt = (
+        COMPANY_ANALYSIS.format(name=listed_name)
+        + f"Also For {listed_name}, analyze recent news articles, social media posts, and expert commentary. "
+        "Summarize the prevailing sentiment, highlight any key events, and note emerging trends that may impact the stock."
+    )
+    macro_prompt = (
+        f"🌐 For {listed_name}, analyze the current macro-economic environment. "
+        "Include key indicators such as GDP growth, inflation rates, interest rates, unemployment trends, "
+        "and central bank policies. Summarize how these factors could impact the overall market and the asset."
+    )
+    # Steps 1-3 don't depend on each other, so they run in parallel
+    with st.spinner("Steps 1-3 of 5: market data, sentiment and macro-economic analysis (in parallel)..."):
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            results = list(pool.map(step, [market_prompt, sentiment_prompt, macro_prompt]))
+    market_data, sentiment, macro = (content_or_stop(r) for r in results)
+
     with st.spinner("Step 4/5: trading strategy..."):
-        strategy = step(
+        strategy = content_or_stop(step(
             f"📊 Using the detailed market data:\n{market_data}\n"
             f"the sentiment analysis:\n{sentiment}\n"
             f"and the macro-economic analysis:\n{macro}\n"
             "develop a sophisticated trading strategy. Outline a clear asset allocation, specify entry and exit points, "
             "detail risk management measures, and provide estimated expected returns. If applicable, incorporate algorithmic signals."
-        )
+        ))
     with st.spinner("Step 5/5: risk assessment..."):
-        risk = step(
+        risk = content_or_stop(step(
             f"⚠️ Evaluate the following trading strategy:\n{strategy}\n"
             "Identify potential risks such as market volatility, liquidity issues, or unexpected market events. "
             "Summarize your risk assessment in 4 concise bullet points, and state in the final bullet point whether the strategy meets an acceptable risk tolerance.  "
             "At the end of analysis recommend with BUY at PRICE , SELL At Pirce or HOLD."
-        )
+        ))
 
     for title, text in [
         ("📈 Market Data Retrieved:", market_data),

@@ -31,6 +31,7 @@ PORTFOLIO = "INSTRUMENT\tQTY.\tAVG. COST\tLTP\tINVESTED\tCUR. VAL\tP&L\nASIANPAI
 class FakeResp:
     def __init__(self, body, status=200):
         self._body, self.status_code, self.ok = body, status, status < 400
+        self.headers = {"Retry-After": "1"}
 
     def json(self):
         return self._body
@@ -70,6 +71,19 @@ def test_ask_request_shape(fake_api):
 def test_ask_http_error(monkeypatch):
     monkeypatch.setattr(pc.requests, "post", lambda *a, **k: FakeResp({"error": {"message": "bad key"}}, 401))
     assert pc.ask("q", "k") == {"error": "API error 401: bad key"}
+
+
+def test_ask_retries_on_429(monkeypatch):
+    replies = [FakeResp({"error": {"message": "slow down"}}, 429), FakeResp(AGENT_OK)]
+    monkeypatch.setattr(pc.requests, "post", lambda *a, **k: replies.pop(0))
+    monkeypatch.setattr(pc.time, "sleep", lambda s: None)
+    assert pc.ask("q", "k")["content"] == "Hello [1]" and not replies
+
+
+def test_ask_gives_up_after_max_retries(monkeypatch):
+    monkeypatch.setattr(pc.requests, "post", lambda *a, **k: FakeResp({"error": {"message": "slow"}}, 429))
+    monkeypatch.setattr(pc.time, "sleep", lambda s: None)
+    assert pc.ask("q", "k") == {"error": "API error 429: slow"}
 
 
 def test_ask_network_error(monkeypatch):

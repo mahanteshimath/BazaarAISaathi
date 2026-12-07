@@ -1,6 +1,9 @@
+import time
+
 import requests
 
 AGENT_URL = "https://api.perplexity.ai/v1/agent"
+MAX_RETRIES = 6  # on 429 (low usage tiers allow ~1 request/second)
 
 
 def parse_agent_response(result):
@@ -35,12 +38,17 @@ def ask(prompt, api_key, system=None, effort="fast", timeout=180):
         payload["instructions"] = system
 
     try:
-        response = requests.post(
-            AGENT_URL,
-            json=payload,
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            timeout=timeout,
-        )
+        for attempt in range(MAX_RETRIES + 1):
+            response = requests.post(
+                AGENT_URL,
+                json=payload,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                timeout=timeout,
+            )
+            if response.status_code != 429 or attempt == MAX_RETRIES:
+                break
+            # Retry-After is in seconds; floor it so parallel callers spread out
+            time.sleep(min(max(float(response.headers.get("Retry-After", 1)), 1) + attempt, 30))
         body = response.json()
     except requests.RequestException as e:
         return {"error": f"API request failed: {e}"}
