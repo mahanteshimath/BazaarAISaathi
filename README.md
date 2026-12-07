@@ -1,7 +1,7 @@
 # BazaarAISaathi
 Your AI Friend in the Stock Market 🤖📈
 
-![App Architecture](src/App_Architecture.jpg)
+![App Architecture](src/App_Architecture.drawio.png)
 
 # Demo Video
 https://youtu.be/5t2ldWS3SJ8
