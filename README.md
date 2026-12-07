@@ -54,8 +54,8 @@ flowchart TD
     subgraph "External Services"
         direction TB
         StockAPI["Stock Price API"]:::external
-        PerplexityAI["Perplexity AI / LangChain"]:::external
-        EasyOCR["EasyOCR / DocParser"]:::external
+        PerplexityAI["Perplexity Agent API"]:::external
+        EasyOCR["EasyOCR"]:::external
         StreamlitSecrets["Streamlit Secrets"]:::external
     end
 
@@ -161,9 +161,9 @@ BazaarAISaathi is an AI-powered platform designed to empower investors with acti
 
 ## 🛠️ Technologies Used
 - **Streamlit:** Interactive web app framework.
-- **Perplexity AI & LangChain:** Advanced NLP and financial forecasting.
+- **Perplexity Agent API:** Web-grounded answers with citations (`POST /v1/agent`, `fast`/`low` effort levels with the `web_search` tool), via one shared helper in `utils/perplexity_client.py`.
 - **Pandas, Plotly, BeautifulSoup:** Data manipulation and visualization.
-- **EasyOCR & Docling Parse:** Text extraction from images and PDFs.
+- **EasyOCR:** Text extraction from screenshots.
 - **Python Ecosystem:** Including requests, python-dotenv, and more.
 
 ## ⚡ Installation & Setup
@@ -176,8 +176,9 @@ BazaarAISaathi is an AI-powered platform designed to empower investors with acti
    ```powershell
    pip install -r requirements.txt
    ```
-3. **Configure API Keys:**
-   - Set up your Streamlit secrets and API keys (Perplexity, etc.) in a `secrets.toml` file.
+3. **Configure the Perplexity API key:**
+   - Copy it into a `.env` file as `PERPLEXITY_API_KEY=pplx-...` (git-ignored), or paste it in the app sidebar.
+   - Run the tests with `python -m pytest tests -q` (live tests run only when the key is set).
 4. **Run the App:**
    ```powershell
    streamlit run Home.py

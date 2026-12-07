@@ -14,7 +14,7 @@ st.markdown(
     
     - **Data Ingestion:** Real-time stock data is fetched from sources like ICICI Direct and other market feeds.
     - **Modular Analysis:** The app is divided into modules for Indian Stock Market insights, Stock Analysis (Techno-Funda, Deep Research, Tip Tester), and Portfolio Optimization (including FIRE planning).
-    - **AI-Powered Processing:** Each module leverages specialized AI models (Sonar family) for deep research, reasoning, and financial analysis. These models process user queries, uploaded tips, and portfolio data.
+    - **AI-Powered Processing:** Each module calls the Perplexity Agent API (web search enabled, `fast` or `low` effort) for deep research, reasoning, and financial analysis. These models process user queries, uploaded tips, and portfolio data.
     - **Result Formatting:** All AI/ML outputs (in JSON) are converted into user-friendly formats and visualizations.
     - **Streamlit Frontend:** The results are presented in an interactive, visually appealing web interface, making complex analytics accessible to all users.
     
